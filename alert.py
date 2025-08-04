@@ -60,29 +60,45 @@ def load_auditd_rules(filename='/etc/audit/rules.d/dynamic_exec.rules'):
         logging.error(f"Failed to load auditd rules: {e}")
         raise
 
-def main(package_list):
+def read_components_from_file(file_path):
+    """Read component names from a file."""
+    if not os.path.exists(file_path):
+        logging.error(f"Component list file not found: {file_path}")
+        return []
+    try:
+        with open(file_path, 'r') as f:
+            components = [line.strip() for line in f if line.strip()]
+        logging.info(f"Successfully read {len(components)} components from {file_path}")
+        return components
+    except IOError as e:
+        logging.error(f"Failed to read component list file: {e}")
+        return []
+
+def main():
     """
     Main function.
-    package_list: list of dicts [{ 'name': 'python3', 'version': '3.8.10' }, ...]
     """
+    # Path to the component list file
+    component_file = '/user/home/vulnerable_component_list.txt'
+
+    # Read components from the file
+    components = read_components_from_file(component_file)
+    if not components:
+        logging.warning("No components to process. Exiting.")
+        return
+
     # Flush old rules
     flush_auditd_rules()
 
     rules = []
-
-    for pkg in package_list:
-        name = pkg.get('name')
-        if not name:
-            logging.warning("Skipping package entry with empty name.")
-            continue
-
+    for component_name in components:
         # Find the executable path dynamically
-        path = find_executable_path(name)
+        path = find_executable_path(component_name)
         if path:
             rule = generate_audit_rule(path)
             rules.append(rule)
         else:
-            logging.warning(f"Skipping {name} as executable path not found.")
+            logging.warning(f"Skipping {component_name} as executable path not found.")
 
     if not rules:
         logging.warning("No audit rules generated. Exiting.")
@@ -97,11 +113,4 @@ def main(package_list):
     load_auditd_rules(audit_rules_file)
 
 if __name__ == "__main__":
-    # Example package list - this would come from your input with dynamic names and versions
-    packages = [
-        {'name': 'python3', 'version': '3.8.10'},
-        {'name': 'curl', 'version': '7.68.0'},
-        # Add more as needed
-    ]
-
-    main(packages)
+    main()
