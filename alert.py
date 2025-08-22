@@ -1,3 +1,4 @@
+import time
 import subprocess
 import os
 import shlex
@@ -60,11 +61,14 @@ def load_auditd_rules(filename='/etc/audit/rules.d/dynamic_exec.rules'):
         logging.error(f"Failed to load auditd rules: {e}")
         raise
 
-def main(package_list):
+def main(package_list, calculate_time=False):
     """
     Main function.
     package_list: list of dicts [{ 'name': 'python3', 'version': '3.8.10' }, ...]
+    calculate_time: bool, if True, calculates and displays the computing time.
     """
+    if calculate_time:
+        start_time = time.time()
     # Flush old rules
     flush_auditd_rules()
 
@@ -96,6 +100,10 @@ def main(package_list):
     # Load rules immediately
     load_auditd_rules(audit_rules_file)
 
+    if calculate_time:
+        end_time = time.time()
+        logging.info(f"Total execution time: {end_time - start_time:.4f} seconds")
+
 if __name__ == "__main__":
     # Example package list - this would come from your input with dynamic names and versions
     packages = [
@@ -104,4 +112,4 @@ if __name__ == "__main__":
         # Add more as needed
     ]
 
-    main(packages)
+    main(packages, calculate_time=True)
